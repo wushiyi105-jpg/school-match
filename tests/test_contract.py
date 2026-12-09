@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
+
 from zhaosheng.domain.engine import CaseValidationError, build_draft, canonical_digest
 from zhaosheng.iface.cli import app
 from zhaosheng.iface.web import app as web_app
