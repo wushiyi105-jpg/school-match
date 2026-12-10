@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "school_match"
-version = "0.1.0"
-description = "择校匹配：志愿填报决策支持"
+version = "0.2.0"
+description = "择校匹配：分数线与条件硬匹配，模型组织冲稳保待确认组合"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Dazhao" }]
+authors = [{ name = "大钊 · 17382987315" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
@@ -30,6 +30,13 @@ school_match = "school_match.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["school_match"]
+
+[tool.hatch.build.targets.sdist]
+include = ["school_match", "examples", "tests", "README.md", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

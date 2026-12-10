@@ -4,15 +4,17 @@
 
 ## Stage
 
-Stage A: original repository skeleton. The runtime model path is not implemented yet. The CLI and Web entry points currently validate input, summarize deterministic facts, and emit a `model_pending` draft only. Stage B will add the real model call, confirmation, persistence, and export.
+Stage B: the runtime model participates in the core task. Code deterministically computes eligibility
+(batch, subjects, enrolment region) and tiers (冲 -12~-1, 稳 0~+14, 保 ≥+15); the model only organises
+the 冲/稳/保 combination inside eligible candidates, explains each tier, and lists risks and checkpoints.
+Model output must pass 21 deterministic gates before persistence; missing configuration, timeouts,
+invalid output, or gate failures keep an explicit failure state and never fabricate success.
 
 ## Core model task
 
 > 在硬条件匹配候选中按用户偏好组织冲稳保待确认组合
 
-Formal artifact: 院校梯度对照方案
-
-The model performs semantic judgement, evidence selection, attribution, routing, or generation. Amounts, ratios, thresholds, and eligibility are computed by code first and cannot be rewritten by the model. Missing model configuration, timeouts, invalid output, and unknown references keep an explicit failure state; they never fabricate success.
+Formal artifact: 院校梯度对照方案 (8-section markdown plus a web detail page).
 
 ## Quick start
 
@@ -21,9 +23,14 @@ python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
 python -m school_match intake --input examples/school-match-case.json --out draft.json
+LLM_BASE_URL=... LLM_MODEL=... python -m school_match run -i examples/school-match-case.json -s plan.md
 uvicorn school_match.iface.web:app --reload
 ```
 
+CLI: `intake / run / show / export / revise / confirm / history / doctor`.
+Web: `/`, `/intake`, `/plans`, `/plans/{id}/card`, `/plans/{id}/sheet`, `/plans/{id}/edits`,
+`/plans/{id}/confirm`, `/sample`, `/healthz`.
+
 ## Author
 
-Dazhao · GitHub @wushiyi105-jpg · 17382987315
+大钊 · GitHub @wushiyi105-jpg · 17382987315

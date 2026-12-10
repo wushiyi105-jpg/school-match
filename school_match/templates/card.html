@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>方案详情 · {{ digests.review_id }} · 择校匹配</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+           background: #f5f7fb; color: #172033; }
+    main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 64px; }
+    .card { background: #fff; border: 1px solid #dbe2ef; border-radius: 18px;
+            padding: 26px; box-shadow: 0 12px 32px rgba(24, 39, 75, .06); margin-bottom: 20px; }
+    h1 { margin: 8px 0 6px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 19px; }
+    p { line-height: 1.7; color: #46536a; margin: 6px 0; }
+    code { background: #f2f4f8; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+    .tag { display: inline-block; background: #eef4ff; color: #2456b6; border-radius: 999px;
+           padding: 6px 12px; font-size: 13px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+    .kpi { background: #f8faff; border: 1px solid #e3eaf8; border-radius: 14px; padding: 14px; }
+    .kpi b { display: block; font-size: 24px; color: #1b3f8f; }
+    .kpi span { font-size: 13px; color: #6a778f; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e8edf5; vertical-align: top; }
+    th { color: #6a778f; font-weight: 600; }
+    .ok { color: #1a7f47; }
+    .bad { color: #b42318; }
+    .muted { color: #8b97ab; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 18px; border-radius: 12px;
+          overflow: auto; font-size: 13px; line-height: 1.6; }
+    .chain { font-size: 15px; color: #1b3f8f; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <span class="tag">院校梯度对照方案 · {{ record.status }} · v{{ record.version }}</span>
+    <h1>方案详情 · {{ digests.review_id }} · 择校匹配</h1>
+    <p>考生 {{ facts.student.name }}：{{ facts.student.score }} 分 / {{ facts.student.province }} / {{ facts.student.batch }}，填报年份 {{ facts.as_of }}。</p>
+    <div class="kpis">
+      <div class="kpi"><b>{{ facts.counts.schools }}</b><span>参与匹配院校</span></div>
+      <div class="kpi"><b>{{ facts.counts.candidates }}</b><span>可报候选</span></div>
+      <div class="kpi"><b>{{ facts.counts.rush }} / {{ facts.counts.stable }} / {{ facts.counts.safe }}</b><span>冲 / 稳 / 保</span></div>
+      <div class="kpi"><b>{{ gate.checks_count }}</b><span>门禁项</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>梯度方案综述</h2>
+    <p>{{ output.summary }}</p>
+  </section>
+
+  <section class="card">
+    <h2>冲稳保分档</h2>
+    <table>
+      <thead><tr><th>院校</th><th>分档</th><th>理由</th></tr></thead>
+      <tbody>
+      {% for item in output.tiers %}
+        <tr>
+          <td><code>{{ item.school_id }}</code></td>
+          <td>{{ item.tier }}</td>
+          <td>{{ item.reason }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>志愿组合</h2>
+    <p class="chain">{{ output.combination | join(' → ') }}</p>
+    <table>
+      <thead><tr><th>偏好维度</th><th>说明</th></tr></thead>
+      <tbody>
+      {% for item in output.preferences %}
+        <tr><td>{{ item.pref }}</td><td>{{ item.note }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>风险与待确认</h2>
+    {% for item in output.risks %}<p>· {{ item }}</p>{% endfor %}
+    <h2 style="margin-top:18px">待确认清单</h2>
+    {% for item in output.checkpoints %}<p>☐ {{ item }}</p>{% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>门禁明细（{{ gate.checks_count }} 项）</h2>
+    <table>
+      <thead><tr><th>编号</th><th>检查项</th><th>结果</th><th>说明</th></tr></thead>
+      <tbody>
+      {% for check in gate.checks %}
+        <tr>
+          <td><code>{{ check.id }}</code></td>
+          <td>{{ check.name }}</td>
+          <td class="{{ 'ok' if check.ok else 'bad' }}">{{ '通过' if check.ok else '失败' }}</td>
+          <td class="muted">{{ check.detail }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Markdown 成稿</h2>
+    <p><a href="/plans/{{ digests.review_id }}/sheet">下载 Markdown</a> · {{ record.markdown | length }} 字符</p>
+    <pre>{{ record.markdown }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>摘要</h2>
+    <p>输入：<code>{{ digests.input_sha256 }}</code></p>
+    <p>事实：<code>{{ digests.facts_sha256 }}</code></p>
+    <p>成稿：<code>{{ digests.final_sha256 }}</code></p>
+    <p class="muted">分差与分档由程序计算，模型只组织组合；确认前会重算摘要，篡改会被拦截。</p>
+  </section>
+</main>
+</body>
+</html>

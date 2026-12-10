@@ -1,34 +1,209 @@
 {
   "case_id": "school-match-synthetic-001",
-  "title": "择校匹配",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "title": "2026 届四川考生本科批择校匹配（合成样例）",
+  "context": "合成输入，仅用于建仓与端到端测试；院校名称、录取线与学费均为虚构，正式任务须替换为省考试院公布的授权数据并标注来源版本。",
   "facts": {
     "synthetic": true,
-    "scenario": "合成样例：择校匹配；仅用于建仓与契约测试，不代表真实业务记录",
+    "as_of": "2026-06-25",
     "student": {
-      "grade": "示例年级",
-      "subject": "示例学科"
+      "name": "样例考生",
+      "score": 612,
+      "province": "四川",
+      "batch": "本科批",
+      "subjects": ["物理", "化学", "生物"]
     },
-    "question": {
-      "stem": "合成题干",
-      "answer": "合成答案"
+    "preferences": {
+      "cities": ["成都", "重庆"],
+      "school_type": "公办",
+      "boarding": true,
+      "tuition_max": 8000
     },
-    "score_history": [
+    "target_schools": ["S03"],
+    "schools": [
       {
-        "date": "2026-11-01",
-        "score": 78
+        "school_id": "S01",
+        "name": "川西理工大学",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 620,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 5500,
+        "subjects_required": ["物理", "化学"],
+        "enroll_provinces": ["四川", "重庆", "云南"],
+        "tag": "省属重点"
+      },
+      {
+        "school_id": "S02",
+        "name": "锦江医科大学",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 616,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 9000,
+        "subjects_required": ["物理", "化学", "生物"],
+        "enroll_provinces": ["四川"],
+        "tag": "医药类"
+      },
+      {
+        "school_id": "S03",
+        "name": "渝州交通大学",
+        "city": "重庆",
+        "batch": "本科批",
+        "line": 626,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 5200,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川", "重庆"],
+        "tag": "交通类"
+      },
+      {
+        "school_id": "S04",
+        "name": "天府师范大学",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 608,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 4800,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川"],
+        "tag": "师范类"
+      },
+      {
+        "school_id": "S05",
+        "name": "锦城信息工程大学",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 602,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 5200,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川", "重庆"],
+        "tag": "理工类"
+      },
+      {
+        "school_id": "S06",
+        "name": "蜀都财经大学",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 599,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 5000,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川"],
+        "tag": "财经类"
+      },
+      {
+        "school_id": "S07",
+        "name": "山城大学",
+        "city": "重庆",
+        "batch": "本科批",
+        "line": 590,
+        "line_year": 2025,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 4500,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川", "重庆"],
+        "tag": "综合类"
+      },
+      {
+        "school_id": "S08",
+        "name": "川北师范学院",
+        "city": "南充",
+        "batch": "本科批",
+        "line": 578,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 4200,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川"],
+        "tag": "师范类"
+      },
+      {
+        "school_id": "S09",
+        "name": "长江文理学院",
+        "city": "重庆",
+        "batch": "本科批",
+        "line": 560,
+        "line_year": 2026,
+        "school_type": "民办",
+        "boarding": true,
+        "tuition": 18000,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川", "重庆"],
+        "tag": "民办本科"
+      },
+      {
+        "school_id": "S10",
+        "name": "西岭职业技术学院",
+        "city": "成都",
+        "batch": "专科批",
+        "line": 540,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 5000,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["四川"],
+        "tag": "高职"
+      },
+      {
+        "school_id": "S11",
+        "name": "锦官口腔医学院",
+        "city": "成都",
+        "batch": "本科批",
+        "line": 630,
+        "line_year": 2026,
+        "school_type": "公办",
+        "boarding": true,
+        "tuition": 6000,
+        "subjects_required": ["物理", "化学", "政治"],
+        "enroll_provinces": ["四川"],
+        "tag": "医药类"
+      },
+      {
+        "school_id": "S12",
+        "name": "星海艺术大学",
+        "city": "重庆",
+        "batch": "本科批",
+        "line": 585,
+        "line_year": 2026,
+        "school_type": "民办",
+        "boarding": true,
+        "tuition": 26000,
+        "subjects_required": ["物理"],
+        "enroll_provinces": ["重庆", "云南"],
+        "tag": "艺术类"
       }
-    ],
-    "curriculum_note": "合成教材版本，正式使用须锁定版本与地区"
+    ]
   },
   "sources": [
     {
-      "name": "择校匹配合成样例",
-      "version": "2026-12-10",
+      "name": "四川省教育考试院 2026 年招生计划（合成占位）",
+      "version": "2026-06-20",
+      "note": "synthetic fixture"
+    },
+    {
+      "name": "院校近两年录取线对照表（合成占位）",
+      "version": "2026-06-18",
       "note": "synthetic fixture"
     }
   ],
   "user_preferences": [
-    "待阶段 B 由用户输入补充"
+    "城市优先成都与重庆，接受寄宿，学费上限 8000 元，优先公办",
+    "目标校渝州交通大学，若分差不足需给出替代方案"
   ]
 }
