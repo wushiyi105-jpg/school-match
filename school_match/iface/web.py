@@ -1,4 +1,4 @@
-"""FastAPI entry point for zhaosheng."""
+"""FastAPI entry point for school_match."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from zhaosheng import __version__
-from zhaosheng.domain.engine import CaseValidationError, build_draft
+from school_match import __version__
+from school_match.domain.engine import CaseValidationError, build_draft
 
 app = FastAPI(title="择校匹配", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))

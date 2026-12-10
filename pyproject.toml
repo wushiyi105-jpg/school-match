@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "zhaosheng"
+name = "school_match"
 version = "0.1.0"
 description = "择校匹配：志愿填报决策支持"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-zhaosheng = "zhaosheng.iface.cli:app"
+school_match = "school_match.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["zhaosheng"]
+packages = ["school_match"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["zhaosheng"]
+known-first-party = ["school_match"]

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-20-zhaosheng-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-20-school-match-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m zhaosheng intake --input examples/zhaosheng-case.json`
-- Web：`uvicorn zhaosheng.iface.web:app`
+- CLI：`python -m school_match intake --input examples/school-match-case.json`
+- Web：`uvicorn school_match.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 
