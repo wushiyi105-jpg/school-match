@@ -84,6 +84,7 @@ def test_small_pool_problem() -> None:
     case = copy.deepcopy(sample_case())
     case["facts"]["schools"] = case["facts"]["schools"][:3]
     case["facts"]["schools"][0]["line"] = 610
+    case["facts"]["schools"][1]["line"] = 630
     facts = build_facts(case)
     assert facts["counts"]["candidates"] == 1
     assert "R-SMALL-POOL" in {problem["code"] for problem in facts["problems"]}
