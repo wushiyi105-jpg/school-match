@@ -13,7 +13,7 @@ async function refresh() {
   $("settings-view").innerHTML = `
     <div class="result-line"><b>地址</b><span>${esc(view.base_url || "未设置")}</span></div>
     <div class="result-line"><b>模型</b><span>${esc(view.model || "未设置")}</span></div>
-    <div class="result-line"><b>Key</b><span>${esc(view.api_key_masked || "未设置")}</span></div>
+    <div class="result-line"><b>Key</b><span>${esc(view.key_masked || "未设置")}</span></div>
     <div class="result-line"><b>来源</b><span>${esc(view.source || "database")}</span></div>`;
 }
 

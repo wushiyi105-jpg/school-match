@@ -260,26 +260,30 @@ def run_agent_plan(
         {"name": item["name"].strip(), "version": item["version"].strip()}
         for item in case["sources"]
     ]
-    if transport is None:
-        if config is None:
-            config = ModelConfig.from_env()
-        transport = HttpTransport(config)
+    if decide is None:
+        if transport is None:
+            if config is None:
+                config = ModelConfig.from_env()
+            transport = HttpTransport(config)
 
-    def default_decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
-        tools = json.dumps(state["tools"], ensure_ascii=False)
-        history = json.dumps(trace, ensure_ascii=False, default=str)
-        instruction = (
-            "你可以调用只读工具读取证据，然后一次性给出最终方案。每步只输出一个 JSON 对象：\n"
-            '调用工具时：{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"}\n'
-            '给出终稿时：{"action":"final","output":{摘要/梯度/组合/偏好/风险/核对点六个键},"reason":"结论"}\n'
-            f"可用工具：{tools}\n已执行步骤：{history}\n"
-            f"当前是第 {state['step']} 步，最多 {TOOL_STEP_LIMIT} 步。"
-            "至少先调用两个不同工具读取证据，再给终稿；终稿必须通过全部确定性门禁。"
-        )
-        raw = transport.complete(build_messages(facts) + [{"role": "user", "content": instruction}])
-        return raw
+        def default_decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+            tools = json.dumps(state["tools"], ensure_ascii=False)
+            history = json.dumps(trace, ensure_ascii=False, default=str)
+            instruction = (
+                "你可以调用只读工具读取证据，然后一次性给出最终方案。每步只输出一个 JSON 对象：\n"
+                '调用工具时：{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"}\n'
+                '给出终稿时：{"action":"final","output":{六个键},"reason":"结论"}\n'
+                f"可用工具：{tools}\n已执行步骤：{history}\n"
+                f"当前是第 {state['step']} 步，最多 {TOOL_STEP_LIMIT} 步。"
+                "至少先调用两个不同工具读取证据，再给终稿；终稿必须通过全部确定性门禁。"
+            )
+            return transport.complete(
+                build_messages(facts) + [{"role": "user", "content": instruction}]
+            )
 
-    decide_fn = decide or default_decide
+        decide_fn = default_decide
+    else:
+        decide_fn = decide
     output, trace = _run_agent_plan(facts, source_refs, decide_fn)
     used = [item["tool"] for item in trace if item.get("action") == "tool" and item.get("ok")]
     if len(set(used)) < 2:
