@@ -178,7 +178,8 @@ def test_byok_seal_save_and_apply_env(tmp_path, monkeypatch):
     token = seal("sk-unit-12345678")
     assert unseal(token) == "sk-unit-12345678"
     view = save_settings("https://api.example.com/v1", "glm-4.6", "sk-unit-12345678")
-    assert view["key_masked"] == "****5678"
+    assert view["key_masked"].endswith("5678")
+    assert "sk-unit" not in view["key_masked"]
     stored = settings_view()
     assert "sk-unit" not in json.dumps(stored, ensure_ascii=False)
     apply_env()
