@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">方法</p>
+  <h1>硬条件先判，偏好后调</h1>
+  <p class="lede">顺序不可颠倒：程序先剔除不能报的院校，模型只在剩余候选里组织顺序。</p>
+</section>
+<section class="grid three">
+  <article class="card"><h2>1. 硬条件</h2><p>批次一致、选科满足、生源省在招生范围、分差不低于 -12 分；四项任一不符即不匹配。</p></article>
+  <article class="card"><h2>2. 分档</h2><p>分差 -12 至 -1 为冲，0 至 14 为稳，15 分及以上为保；阈值写死，模型不得改写。</p></article>
+  <article class="card"><h2>3. 偏好</h2><p>城市、办学性质、寄宿、学费上限是软条件，只标注让步，不改变可报名单。</p></article>
+</section>
+<section class="card">
+  <h2>阻断与提醒</h2>
+  <p>无保档、无可报、全部候选偏好冲突、目标校分差不足、批次剔除属阻断，必须在风险里逐条回应；候选偏少、学费超预算、旧年份录取线属提醒。</p>
+  <p class="muted">共 {{ gate_checks }} 项门禁，覆盖结构、数字、分档、顺序、偏好、风险、禁用词与来源。</p>
+</section>
+{% endblock %}

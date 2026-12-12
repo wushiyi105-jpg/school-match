@@ -1,4 +1,5 @@
 """End-to-end flows across engine, CLI, web and synthetic HTTP evidence."""
+
 from __future__ import annotations
 
 import json
@@ -53,9 +54,7 @@ def _run(model_server: str, model_state: ModelState, db: Path) -> dict:
     )
 
 
-def test_run_plan_passes_and_persists(
-    model_server: str, model_state: ModelState, db: Path
-) -> None:
+def test_run_plan_passes_and_persists(model_server: str, model_state: ModelState, db: Path) -> None:
     result = _run(model_server, model_state, db)
     assert result["status"] == "model_validated"
     assert result["gate"]["passed"] is True

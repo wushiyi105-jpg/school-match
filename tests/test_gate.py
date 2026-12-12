@@ -1,4 +1,5 @@
 """Gate tests: every one of the 21 checks must fail on a targeted mutation."""
+
 from __future__ import annotations
 
 from typing import Any

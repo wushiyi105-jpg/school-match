@@ -1,4 +1,5 @@
 """Runtime LLM transport and output parsing for school_match."""
+
 from __future__ import annotations
 
 import json
@@ -160,6 +161,14 @@ class HttpTransport:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ModelOutputError("model response is not JSON") from exc
         return parse_envelope(envelope)
+
+
+def probe_model(config: ModelConfig | None = None) -> dict[str, Any]:
+    """Send the smallest possible chat call to prove the saved key works."""
+    config = config or ModelConfig.from_env()
+    transport = HttpTransport(config)
+    raw = transport.complete([{"role": "user", "content": 'Return JSON {"ok": true} only.'}])
+    return {"status": "ok", "requests": transport.requests, "reply_keys": sorted(raw)}
 
 
 def parse_envelope(envelope: Any) -> dict[str, Any]:

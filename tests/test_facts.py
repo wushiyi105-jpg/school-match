@@ -1,4 +1,5 @@
 """Deterministic facts tests: eligibility, tiering, soft flags and problems."""
+
 from __future__ import annotations
 
 import copy

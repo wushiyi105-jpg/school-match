@@ -1,4 +1,5 @@
 """Build a gate-passing synthetic model answer from deterministic facts."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -59,8 +60,7 @@ def pref_rows(facts: dict[str, Any]) -> list[dict[str, str]]:
         {
             "pref": "school_type",
             "note": (
-                f"优先{prefs['school_type']}；可报候选中有 {other_type} 所性质不符，"
-                "已标注复核。"
+                f"优先{prefs['school_type']}；可报候选中有 {other_type} 所性质不符，已标注复核。"
             ),
         },
         {
@@ -70,8 +70,7 @@ def pref_rows(facts: dict[str, Any]) -> list[dict[str, str]]:
         {
             "pref": "tuition_max",
             "note": (
-                f"学费上限 {prefs['tuition_max']} 元/年；{over} 所候选超出，"
-                "需确认是否放宽预算。"
+                f"学费上限 {prefs['tuition_max']} 元/年；{over} 所候选超出，需确认是否放宽预算。"
             ),
         },
     ]

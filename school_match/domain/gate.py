@@ -1,4 +1,5 @@
 """Seven families of gates that verify the model plan against program facts."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -128,9 +129,7 @@ def check_output(output: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any
         if problem["severity"] == "阻断" and problem["token"] not in blob
     ]
     _check(checks, "G2-1", "阻断问题全覆盖", not missing_blocking, ",".join(missing_blocking))
-    tier_ids = {
-        _texts(item.get("school_id")).strip() for item in tiers if isinstance(item, dict)
-    }
+    tier_ids = {_texts(item.get("school_id")).strip() for item in tiers if isinstance(item, dict)}
     stray = sorted(tier_ids - set(candidates))
     _check(checks, "G2-2", "分档不得含不匹配院校", not stray, ",".join(stray))
     uncovered = sorted(set(candidates) - tier_ids)

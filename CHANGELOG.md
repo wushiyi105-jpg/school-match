@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+
+- 阶段 C：新增 `domain/tools.py` 七个只读证据工具（总览/单校/档位/问题码/顺序/偏好/来源），
+  每次观察带 SHA256；`TOOL_STEP_LIMIT=5`。
+- 新增 `domain/plan.py` 的 tool-or-final 协议：键集精确校验、未知工具立即失败、终稿前至少两个不同工具。
+- 新增 `domain/ai_settings.py` BYOK：本机 SQLite 单行、nonce 封印、末四位掩码，Web/CLI 共用。
+- 计划摘要写入终稿，`assemble` 增加 `plan_sha256`；确认时重算事实、重放工具、重跑 21 项门禁。
+- 七页 UI（落地/工作台/详情/方法/助手/设置/可靠性）与 9 张截图；CLI 增加 `agent` 与 4 个 settings 命令。
+- 测试新增 9 例（总 101 例），覆盖工具边界、tool-or-final、重放防篡改、BYOK 与七页路由。
+
 ## 0.2.0 - 2026-12-11
 
 - 阶段 B：领域层拆分为 spec / facts / model / gate / render / store / engine。

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section-head">
+  <div>
+    <p class="eyebrow">方案稿 · {{ record.review_id }}</p>
+    <h1>{{ output.summary[:40] }}…</h1>
+  </div>
+  <span class="badge">{{ record.status }} · v{{ record.version }}</span>
+</section>
+
+<section class="card">
+  <h2>结论摘要</h2>
+  <p>{{ output.summary }}</p>
+  <div class="grid three">
+    <div><b>院校</b><p>{{ facts.counts.schools }}</p></div>
+    <div><b>可报</b><p>{{ facts.counts.candidates }}</p></div>
+    <div><b>冲 / 稳 / 保</b><p>{{ facts.counts.rush }} / {{ facts.counts.stable }} / {{ facts.counts.safe }}</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>冲稳保梯度</h2>
+  <table>
+    <thead><tr><th>院校</th><th>档位</th><th>理由</th></tr></thead>
+    <tbody>
+    {% for row in output.tiers %}
+      <tr><td>{{ row.school_id }}</td><td><span class="badge">{{ row.tier }}</span></td><td>{{ row.reason }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>志愿顺序</h2>
+  <ol>
+    {% for school_id in output.combination %}<li>{{ school_id }}</li>{% endfor %}
+  </ol>
+</section>
+
+<section class="card">
+  <h2>偏好如何被满足</h2>
+  <table>
+    <thead><tr><th>维度</th><th>说明</th></tr></thead>
+    <tbody>
+    {% for row in output.preferences %}
+      <tr><td>{{ row.pref }}</td><td>{{ row.note }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>风险</h2>
+    <ul>{% for item in output.risks %}<li>{{ item }}</li>{% endfor %}</ul>
+  </article>
+  <article class="card">
+    <h2>确认前核对</h2>
+    <ul>{% for item in output.checkpoints %}<li>{{ item }}</li>{% endfor %}</ul>
+  </article>
+</section>
+
+<section class="card">
+    <h2>程序判定与证据</h2>
+  <p class="muted">{{ plan.explanation or "本稿由直连生成，无工具轨迹。" }}</p>
+  <table>
+    <thead><tr><th>问题码</th><th>严重度</th><th>细节</th></tr></thead>
+    <tbody>
+    {% for row in facts.problems %}
+      <tr><td>{{ row.code }}</td><td>{{ row.severity }}</td><td>{{ row.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="result-line"><b>输入</b><span>{{ digests.input_sha256 }}</span></div>
+  <div class="result-line"><b>事实</b><span>{{ digests.facts_sha256 }}</span></div>
+  <div class="result-line"><b>终稿</b><span>{{ digests.final_sha256 }}</span></div>
+  {% if digests.plan_sha256 %}<div class="result-line"><b>计划</b><span>{{ digests.plan_sha256 }}</span></div>{% endif %}
+  <div class="inline">
+    <form method="post" action="/reviews/{{ record.review_id }}/confirm"><button class="button primary" type="submit">确认定稿</button></form>
+  </div>
+</section>
+{% endblock %}

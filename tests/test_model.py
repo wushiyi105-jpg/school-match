@@ -1,4 +1,5 @@
 """Model transport, prompt and parsing tests against a synthetic HTTP server."""
+
 from __future__ import annotations
 
 import json

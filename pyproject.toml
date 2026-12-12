@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "school_match"
-version = "0.2.0"
+version = "0.4.0"
 description = "择校匹配：分数线与条件硬匹配，模型组织冲稳保待确认组合"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,3 +47,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["school_match"]
+

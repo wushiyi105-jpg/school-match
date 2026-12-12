@@ -1,4 +1,5 @@
 """Fixed vocabulary, thresholds and gate metadata for school_match."""
+
 from __future__ import annotations
 
 ARTIFACT_KIND = "院校梯度对照方案"

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">高考志愿 · 硬条件匹配</p>
+  <h1>先用程序把不能报的剔掉，<br>再让模型组织冲稳保。</h1>
+  <p class="lede">
+    批次、选科、区域、分差由程序确定性判定；模型只在可报候选里按城市、性质、寄宿与学费偏好
+    排出待确认组合，并逐条回应保底缺口、目标校分差不足等风险。
+  </p>
+  <div class="inline">
+    <a class="button primary" href="/workbench">开始匹配</a>
+    <a class="button" href="/method">看判定口径</a>
+  </div>
+</section>
+
+<section class="grid three">
+  <article class="card">
+    <h2>程序先判</h2>
+    <p>{{ gate_checks }} 项门禁锁死分数、分差、分档与候选名单，模型改不动硬事实。</p>
+  </article>
+  <article class="card">
+    <h2>证据可回放</h2>
+    <p>每个只读工具观察都带 SHA256；确认时逐工具重放，任何改动直接 409。</p>
+  </article>
+  <article class="card">
+    <h2>方案可核对</h2>
+    <p>冲稳保顺序、偏好让步、风险与核对点全部落到成稿，确认后才算定稿。</p>
+  </article>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h2>已生成的方案</h2>
+    <span class="badge">{{ summary.plans }} 份</span>
+  </div>
+  {% if records %}
+  <table>
+    <thead><tr><th>编号</th><th>状态</th><th>院校</th><th>可报</th><th>版本</th><th></th></tr></thead>
+    <tbody>
+      {% for row in records %}
+      <tr>
+        <td>{{ row.review_id }}</td>
+        <td>{{ row.status }}</td>
+        <td>{{ row.schools }}</td>
+        <td>{{ row.candidates }}</td>
+        <td>v{{ row.version }}</td>
+        <td><a href="/reviews/{{ row.review_id }}">打开</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有方案。去工作台粘贴样例，模型会先查证据再给组合。</p>
+  {% endif %}
+</section>
+{% endblock %}

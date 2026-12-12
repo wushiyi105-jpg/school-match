@@ -1,4 +1,5 @@
 """Markdown rendering for the school match plan."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -25,9 +26,7 @@ def render_sheet(
     lines.append("")
     lines.append(f"- 方案编号：`{case['case_id']}`")
     lines.append(f"- 考生：{student['name']} / {student['province']} / {student['batch']}")
-    lines.append(
-        f"- 分数 {student['score']} 分，选科：" + "、".join(student["subjects"])
-    )
+    lines.append(f"- 分数 {student['score']} 分，选科：" + "、".join(student["subjects"]))
     lines.append(f"- 填报年份：{facts['as_of']}")
     lines.append(
         f"- 院校 {counts['schools']} 所，可报 {counts['candidates']} 所，"

@@ -1,4 +1,5 @@
 """Deterministic eligibility, tiering and problem detection for school_match."""
+
 from __future__ import annotations
 
 from datetime import date

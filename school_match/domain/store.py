@@ -1,4 +1,5 @@
 """SQLite persistence for school match plans."""
+
 from __future__ import annotations
 
 import json

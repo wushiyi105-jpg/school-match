@@ -47,15 +47,21 @@ python -m venv .venv
 pip install -e ".[dev]"
 
 python -m school_match intake --input examples/school-match-case.json --out draft.json
-LLM_BASE_URL=... LLM_MODEL=... python -m school_match run -i examples/school-match-case.json -s plan.md
+python -m school_match settings-set --base-url https://api.example.com/v1 --model glm-4.6 --api-key sk-...
+python -m school_match agent -i examples/school-match-case.json -s plan.md
+python -m school_match settings-probe
 uvicorn school_match.iface.web:app --reload
 ```
 
-CLI 8 命令：`intake / run / show / export / revise / confirm / history / doctor`，
+CLI 13 命令：`intake / run / agent / show / export / revise / confirm / history / doctor /
+settings-show / settings-set / settings-clear / settings-probe`，
 退出码 2 输入、3 模型未配置、4 模型输出不合法、5 门禁未通过。
 
-Web 端点：`/`、`/intake`、`/plans`（POST/GET）、`/plans/{id}`、`/plans/{id}/card`、
-`/plans/{id}/sheet`、`/plans/{id}/edits`、`/plans/{id}/confirm`、`/sample`、`/healthz`。
+七页 UI：`/` 落地、`/workbench` 工作台、`/reviews/{id}` 方案详情、`/method` 方法、
+`/assistant` 模型助手、`/settings` BYOK、`/about` 可靠性。API 保留 `/intake`、`/plans`、
+`/plans/{id}`、`/plans/{id}/card`、`/plans/{id}/sheet`、`/plans/{id}/edits`、
+`/plans/{id}/confirm`、`/agent/plans`、`/api/settings`（GET/POST/DELETE）、
+`/api/settings/probe`、`/sample`、`/healthz`。
 
 ## 四能力
 
