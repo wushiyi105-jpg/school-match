@@ -9,7 +9,7 @@ description = "择校匹配：分数线与条件硬匹配，模型组织冲稳�
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "大钊 · 17382987315" }]
+authors = [{ name = "Genevieve Archer", email = "JohnAbuhl@outlook.com" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
@@ -47,4 +47,3 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["school_match"]
-

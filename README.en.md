@@ -33,4 +33,4 @@ Web: `/`, `/intake`, `/plans`, `/plans/{id}/card`, `/plans/{id}/sheet`, `/plans/
 
 ## Author
 
-大钊 · GitHub @wushiyi105-jpg · 17382987315
+Genevieve Archer · GitHub @wushiyi105-jpg · JohnAbuhl@outlook.com
