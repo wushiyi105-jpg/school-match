@@ -103,7 +103,11 @@ def test_confirm_rejects_edit_log_value_tamper(model_server, model_state, tmp_pa
     db = tmp_path / "agent.sqlite3"
     edited = apply_edits(
         result["digests"]["review_id"],
-        {"summary": result["output"]["summary"].replace("建议按冲稳保顺序填报", "建议按冲稳保梯度顺序填报")},
+        {
+            "summary": result["output"]["summary"].replace(
+                "建议按冲稳保顺序填报", "建议按冲稳保梯度顺序填报"
+            )
+        },
         store=Store(db),
     )
     record = Store(db).get(edited["digests"]["review_id"])
@@ -119,7 +123,11 @@ def test_legal_edit_preserves_plan_original_and_log(model_server, model_state, t
     before = copy.deepcopy(result["output"])
     edited = apply_edits(
         result["digests"]["review_id"],
-        {"summary": result["output"]["summary"].replace("建议按冲稳保顺序填报", "建议按冲稳保梯度顺序填报")},
+        {
+            "summary": result["output"]["summary"].replace(
+                "建议按冲稳保顺序填报", "建议按冲稳保梯度顺序填报"
+            )
+        },
         store=Store(db),
     )
     payload = edited["record"]["payload"]

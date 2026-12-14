@@ -8,3 +8,5 @@ evidence/
 junit.xml
 data/*.db
 draft.json
+.ci-logs/
+
