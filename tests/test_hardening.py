@@ -150,7 +150,7 @@ def test_no_change_edit_keeps_same_version(model_server, model_state, tmp_path):
         {"summary": result["output"]["summary"]},
         store=Store(db),
     )
-    assert same["review_id"] == result["digests"]["review_id"]
+    assert same["digests"]["review_id"] == result["digests"]["review_id"]
     assert same["version"] == result["version"]
     assert same["edits"] == []
 
