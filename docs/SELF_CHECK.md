@@ -5,10 +5,10 @@
 | 运行时模型真实参与核心任务 | 20 | 模型先读 3 个工具再出六键方案；`run_agent_plan` 无模型即 503 | 20 |
 | 可独立领取任务并执行返回 | 15 | CLI `agent`、`POST /agent/plans`、工作台一键运行 | 15 |
 | 多页 UI | 15 | 七页 + 9 张截图，390 宽无横向滚动 | 15 |
-| BYOK | 10 | SQLite 单行、nonce 封印、末四位、Web/CLI 共用 | 10 |
-| 可靠性设计 | 15 | 21 门禁、tool-or-final、四层摘要、确认重放、防篡改 409 | 15 |
+| BYOK | 10 | SQLite 单行、逐字段来源、nonce 封印、末四位、Web/CLI 共用实时配置 | 10 |
+| 可靠性设计 | 15 | 21 门禁、tool-or-final、原稿/计划/编辑日志重放、确认重渲染、防篡改 409 | 15 |
 | 文档 | 10 | README、AI_CAPABILITIES、PAGES、SELF_CHECK、CHANGELOG | 9 |
-| 工程与测试 | 10 | 102 例双版本 CI、ruff、合成证据 | 9 |
+| 工程与测试 | 10 | 双版本 CI、ruff、完整 test-evidence 与单字节篡改 | 9 |
 | 差异化 | 5 | 硬条件先判 + 冲稳保组合，区别于通用问答 | 5 |
 | 合计 | 100 | | 98 |
 

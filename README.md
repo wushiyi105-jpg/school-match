@@ -68,7 +68,7 @@ settings-show / settings-set / settings-clear / settings-probe`，
 - **接任务**：`POST /intake` 或 `school_match intake` 校验并返回 `model_pending` 草稿。
 - **执行**：`POST /plans` 或 `school_match run` 真实调用运行时模型，程序事实随提示词下发。
 - **返回结果**：方案编号 `SM-` + 结论摘要，8 节 markdown，可导出。
-- **修订与确认**：`edits` 生成新版本并重跑门禁，`confirm` 前重算摘要，篡改会被拦截。
+- **修订与确认**：`edits` 保留原 Agent 计划/原模型稿并记录 `before`/`after`，新版本重跑门禁；`confirm` 重建 facts、重放计划与编辑日志、重渲染 Markdown，篡改会被拦截。
 
 ## 输入样例
 

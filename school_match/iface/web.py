@@ -13,7 +13,6 @@ from fastapi.templating import Jinja2Templates
 
 from school_match import __version__
 from school_match.domain.ai_settings import (
-    apply_env,
     clear_key,
     probe_saved,
     save_settings,
@@ -63,6 +62,13 @@ def _record_json(record: dict[str, Any]) -> dict[str, Any]:
         "updated_at": record["updated_at"],
         "digests": record["payload"]["digests"],
         "output": record["payload"]["output"],
+        "original_output": record["payload"].get("original_output"),
+        "model_output": record["payload"].get("model_output"),
+        "edited": record["payload"].get("edited", False),
+        "edit_log": record["payload"].get("edit_log", []),
+        "edits": record["edits"],
+        "stage": record["payload"].get("stage", "base"),
+        "model_meta": record["payload"].get("model_meta", {}),
         "gate": record["payload"]["gate"],
         "facts": record["payload"]["facts"],
         "markdown": record["markdown"],
@@ -183,7 +189,6 @@ def probe_settings() -> dict[str, Any]:
 
 @app.post("/agent/plans")
 def create_agent_plan(case: dict[str, Any]) -> dict[str, Any]:
-    apply_env()
     try:
         result = run_agent_plan(case, store=Store())
     except (CaseValidationError, FactsError) as exc:
@@ -235,6 +240,11 @@ def review_detail(request: Request, review_id: str) -> HTMLResponse:
             "gate": payload["gate"],
             "plan": payload.get("plan") or {},
             "digests": payload["digests"],
+            "original_output": payload.get("original_output"),
+            "model_output": payload.get("model_output"),
+            "edited": payload.get("edited", False),
+            "edit_log": payload.get("edit_log", []),
+            "stage": payload.get("stage", "base"),
         },
     )
 

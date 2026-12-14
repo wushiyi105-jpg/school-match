@@ -10,11 +10,18 @@ async function refresh() {
   $("model-name").value = view.model || "";
   $("api-key").value = "";
   $("settings-view").classList.remove("empty");
+  const fields = view.fields || {};
+  const fieldLine = (label, field) => {
+    const item = fields[field] || {};
+    const effective = item.value ?? item.masked ?? "未设置";
+    return `<div class="result-line"><b>${esc(label)}</b><span>${esc(effective)} · 来源 ${esc(item.source || "none")}</span></div>`;
+  };
   $("settings-view").innerHTML = `
-    <div class="result-line"><b>地址</b><span>${esc(view.base_url || "未设置")}</span></div>
-    <div class="result-line"><b>模型</b><span>${esc(view.model || "未设置")}</span></div>
-    <div class="result-line"><b>Key</b><span>${esc(view.key_masked || "未设置")}</span></div>
-    <div class="result-line"><b>来源</b><span>${esc(view.source || "database")}</span></div>`;
+    ${fieldLine("地址", "base_url")}
+    ${fieldLine("模型", "model")}
+    ${fieldLine("Key", "api_key")}
+    <div class="result-line"><b>保存值</b><span>${esc(view.saved?.base_url || "未设置")} / ${esc(view.saved?.model || "未设置")} / ${esc(view.saved?.key_masked || "未设置")}</span></div>
+    <div class="result-line"><b>整体来源</b><span>${esc(view.source || "none")}</span></div>`;
 }
 
 async function save() {

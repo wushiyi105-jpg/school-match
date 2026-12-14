@@ -23,7 +23,7 @@ from school_match.domain.plan import (
     PlanError,
     explain_trace,
     plan_summary,
-    replay_tools,
+    validate_plan,
 )
 from school_match.domain.plan import run_agent_plan as _run_agent_plan
 from school_match.domain.render import render_sheet
@@ -155,6 +155,47 @@ def build_facts(case: dict[str, Any]) -> dict[str, Any]:
     return _build_facts(case)
 
 
+def _model_meta(config: ModelConfig | None) -> dict[str, Any]:
+    if config is None:
+        return {}
+    return {
+        "base_url": config.base_url,
+        "model": config.model,
+        "timeout_seconds": config.timeout_seconds,
+        "api_key_present": bool(config.api_key),
+    }
+
+
+def _resolve_config() -> ModelConfig:
+    from school_match.domain.ai_settings import effective_config
+
+    return effective_config()
+
+
+def _final_payload(
+    case: dict[str, Any],
+    facts: dict[str, Any],
+    output: dict[str, Any],
+    original_output: dict[str, Any],
+    model_output: dict[str, Any],
+    gate: dict[str, Any],
+    plan: dict[str, Any],
+    stage: str,
+    edit_log: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "input": canonical_digest(case),
+        "facts": digest_of(facts),
+        "output": output,
+        "original_output": original_output,
+        "model_output": model_output,
+        "gate": gate,
+        "plan": plan,
+        "stage": stage,
+        "edit_log": edit_log,
+    }
+
+
 def assemble(
     case: dict[str, Any],
     facts: dict[str, Any],
@@ -163,57 +204,77 @@ def assemble(
     version: int,
     status: str,
     plan: dict[str, Any] | None = None,
+    *,
+    original_output: dict[str, Any] | None = None,
+    model_output: dict[str, Any] | None = None,
+    edit_log: list[dict[str, Any]] | None = None,
+    model_meta: dict[str, Any] | None = None,
+    stage: str | None = None,
 ) -> dict[str, Any]:
-    input_sha = canonical_digest(case)
-    facts_sha = digest_of(facts)
-    plan_body = plan or {}
+    original = copy.deepcopy(original_output if original_output is not None else output)
+    model = copy.deepcopy(model_output if model_output is not None else original)
+    plan_body = copy.deepcopy(plan) if plan else {}
+    stage_name = stage or ("agent" if plan_body else "base")
+    log = copy.deepcopy(edit_log or [])
     final_sha = digest_of(
-        {
-            "input": input_sha,
-            "facts": facts_sha,
-            "output": output,
-            "gate": {"passed": gate["passed"], "failed": gate["failed"]},
-            "plan": plan_body,
-        }
+        _final_payload(case, facts, output, original, model, gate, plan_body, stage_name, log)
     )
     digests = {
-        "input_sha256": input_sha,
-        "facts_sha256": facts_sha,
+        "input_sha256": canonical_digest(case),
+        "facts_sha256": digest_of(facts),
+        "original_output_sha256": digest_of(original),
+        "model_output_sha256": digest_of(model),
         "final_sha256": final_sha,
         "review_id": "SM-" + final_sha[:12].upper(),
+        "markdown_sha256": "",
     }
-    if plan:
-        digests["plan_sha256"] = digest_of(plan)
+    if plan_body:
+        digests["plan_sha256"] = digest_of(plan_body)
+    draft = build_draft(case)
     markdown = render_sheet(case, facts, output, gate, digests)
+    markdown_sha = hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    digests["markdown_sha256"] = markdown_sha
     record = {
         "review_id": digests["review_id"],
         "case_id": case["case_id"].strip(),
-        "input_sha256": input_sha,
+        "input_sha256": digests["input_sha256"],
         "version": version,
         "status": status,
         "schools": facts["counts"]["schools"],
         "candidates": facts["counts"]["candidates"],
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "payload": {
-            "case": case,
-            "facts": facts,
-            "output": output,
-            "gate": gate,
+            "case": copy.deepcopy(case),
+            "draft": draft,
+            "facts": copy.deepcopy(facts),
+            "output": copy.deepcopy(output),
+            "original_output": original,
+            "model_output": model,
+            "gate": copy.deepcopy(gate),
             "plan": plan_body,
             "digests": digests,
+            "stage": stage_name,
+            "edited": output != model,
+            "edit_log": log,
+            "model_meta": copy.deepcopy(model_meta or {}),
         },
     }
     return {
         "case": case,
         "facts": facts,
         "output": output,
+        "original_output": original,
+        "model_output": model,
         "gate": gate,
         "markdown": markdown,
-        "markdown_sha256": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
+        "markdown_sha256": markdown_sha,
         "digests": digests,
         "record": record,
         "version": version,
         "status": status,
+        "stage": stage_name,
+        "edited": output != model,
+        "edit_log": log,
     }
 
 
@@ -230,15 +291,26 @@ def run_plan(
     validate_case(case)
     facts = _build_facts(case)
     if transport is None:
-        config = config or ModelConfig.from_env()
+        config = config or _resolve_config()
         transport = HttpTransport(config)
+    model_config = config or getattr(transport, "config", None)
     raw = transport.complete(build_messages(facts))
     output = parse_output(raw)
     gate = check_output(output, facts)
     store = store or Store()
     version = store.next_version(case["case_id"].strip(), canonical_digest(case))
     status = "model_validated" if gate["passed"] else "gate_failed"
-    result = assemble(case, facts, output, gate, version, status)
+    result = assemble(
+        case,
+        facts,
+        output,
+        gate,
+        version,
+        status,
+        original_output=output,
+        model_output=output,
+        model_meta=_model_meta(model_config),
+    )
     _store_result(result, store)
     result["http_requests"] = transport.requests
     if not gate["passed"]:
@@ -263,7 +335,7 @@ def run_agent_plan(
     if decide is None:
         if transport is None:
             if config is None:
-                config = ModelConfig.from_env()
+                config = _resolve_config()
             transport = HttpTransport(config)
 
         def default_decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
@@ -292,12 +364,47 @@ def run_agent_plan(
     plan = plan_summary(trace)
     plan["trace"] = trace
     plan["explanation"] = explain_trace(trace)
+    plan["final_output_sha256"] = digest_of(output)
+    model_config = config or getattr(transport, "config", None)
     store = store or Store()
     version = store.next_version(case["case_id"].strip(), canonical_digest(case))
-    result = assemble(case, facts, output, gate, version, "model_validated", plan)
+    result = assemble(
+        case,
+        facts,
+        output,
+        gate,
+        version,
+        "model_validated",
+        plan,
+        original_output=output,
+        model_output=output,
+        model_meta=_model_meta(model_config),
+    )
     _store_result(result, store)
     result["http_requests"] = getattr(transport, "requests", 0)
     return result
+
+
+def _result_from_stored(stored: dict[str, Any]) -> dict[str, Any]:
+    payload = stored["payload"]
+    return {
+        "case": payload["case"],
+        "facts": payload["facts"],
+        "output": payload["output"],
+        "original_output": payload["original_output"],
+        "model_output": payload["model_output"],
+        "gate": payload["gate"],
+        "markdown": stored["markdown"],
+        "markdown_sha256": payload["digests"].get("markdown_sha256", ""),
+        "digests": payload["digests"],
+        "record": stored,
+        "version": stored["version"],
+        "status": stored["status"],
+        "stage": payload.get("stage", "base"),
+        "edited": payload.get("edited", False),
+        "edit_log": payload.get("edit_log", []),
+        "edits": stored["edits"],
+    }
 
 
 def apply_edits(
@@ -309,29 +416,212 @@ def apply_edits(
         raise ReviewNotFound(review_id)
     if stored["status"] == "confirmed":
         raise ConfirmedVersionError("confirmed version cannot be edited")
+    _validate_stored(stored)
     if not isinstance(patch, dict) or not patch:
         raise EditsRejected("patch must be a non-empty object")
     unknown = sorted(set(patch) - set(OUTPUT_KEYS))
     if unknown:
         raise EditsRejected(f"unknown edit keys: {unknown}")
-    output = copy.deepcopy(stored["payload"]["output"])
-    output.update(patch)
+    payload = stored["payload"]
+    current = copy.deepcopy(payload["output"])
+    merged = copy.deepcopy(current)
+    merged.update(copy.deepcopy(patch))
     try:
-        output = parse_output(output)
+        edited_output = parse_output(merged)
     except ModelOutputError as exc:
         raise EditsRejected(str(exc)) from exc
-    case = stored["payload"]["case"]
-    facts = stored["payload"]["facts"]
-    gate = check_output(output, facts)
+    gate = check_output(edited_output, payload["facts"])
+    if not gate["passed"]:
+        raise GateFailure(gate)
+    fields = sorted(patch)
+    if edited_output == current:
+        result = _result_from_stored(stored)
+        result["edits"] = stored["edits"]
+        return result
     version = store.next_version(stored["case_id"], stored["input_sha256"])
-    result = assemble(case, facts, output, gate, version, "edited")
-    stamp = {"at": result["record"]["updated_at"], "keys": sorted(patch)}
-    edits = stored["edits"] + [stamp]
+    entry = {
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "fields": fields,
+        "before": {field: copy.deepcopy(current[field]) for field in fields},
+        "after": {field: copy.deepcopy(edited_output[field]) for field in fields},
+        "before_sha256": digest_of(current),
+        "after_sha256": digest_of(edited_output),
+    }
+    edits = copy.deepcopy(stored["edits"])
+    edits.append(entry)
+    result = assemble(
+        payload["case"],
+        payload["facts"],
+        edited_output,
+        gate,
+        version,
+        "edited",
+        payload.get("plan") or None,
+        original_output=payload.get("original_output"),
+        model_output=payload.get("model_output"),
+        edit_log=edits,
+        model_meta=payload.get("model_meta") or {},
+        stage=payload.get("stage"),
+    )
     _store_result(result, store, edits)
     result["edits"] = edits
-    if not gate["passed"]:
-        raise GateFailure(gate, result["digests"]["review_id"])
     return result
+
+
+def _validate_edit_log(
+    model_output: dict[str, Any],
+    output: dict[str, Any],
+    edit_log: Any,
+    facts: dict[str, Any],
+) -> None:
+    if not isinstance(edit_log, list):
+        raise TamperError("edit log must be an array")
+    current = copy.deepcopy(model_output)
+    for index, entry in enumerate(edit_log, start=1):
+        if not isinstance(entry, dict):
+            raise TamperError(f"edit log entry {index} must be an object")
+        fields = entry.get("fields")
+        if (
+            not isinstance(fields, list)
+            or not fields
+            or any(not isinstance(field, str) or field not in OUTPUT_KEYS for field in fields)
+            or len(set(fields)) != len(fields)
+        ):
+            raise TamperError(f"edit log entry {index} has invalid fields")
+        before = entry.get("before")
+        after = entry.get("after")
+        if not isinstance(before, dict) or set(before) != set(fields):
+            raise TamperError(f"edit log entry {index} before keys mismatch")
+        if not isinstance(after, dict) or set(after) != set(fields):
+            raise TamperError(f"edit log entry {index} after keys mismatch")
+        for field in fields:
+            if current.get(field) != before[field]:
+                raise TamperError(f"edit log entry {index} before value mismatch for {field}")
+        candidate = copy.deepcopy(current)
+        candidate.update(copy.deepcopy(after))
+        try:
+            candidate = parse_output(candidate)
+        except ModelOutputError as exc:
+            raise TamperError(f"edit log entry {index} produces invalid output") from exc
+        gate = check_output(candidate, facts)
+        if not gate["passed"]:
+            raise TamperError(f"edit log entry {index} fails the deterministic gates")
+        for field in fields:
+            if candidate[field] != after[field]:
+                raise TamperError(f"edit log entry {index} after value mismatch for {field}")
+        current = candidate
+    if current != output:
+        raise TamperError("edit log does not reproduce the stored output")
+    if bool(edit_log) != (output != model_output):
+        raise TamperError("edited flag does not match the edit log")
+
+
+def _validate_stored(stored: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    payload = stored.get("payload")
+    if not isinstance(payload, dict):
+        raise TamperError("stored payload must be an object")
+    case = payload.get("case")
+    if not isinstance(case, dict):
+        raise TamperError("stored case must be an object")
+    validate_case(case)
+    input_sha = canonical_digest(case)
+    if stored.get("case_id") != case["case_id"].strip():
+        raise TamperError("record case_id does not match the case")
+    if stored.get("input_sha256") != input_sha:
+        raise TamperError("record input digest does not match the case")
+    if not isinstance(stored.get("version"), int) or stored["version"] < 1:
+        raise TamperError("record version must be a positive integer")
+    digests = payload.get("digests")
+    if not isinstance(digests, dict):
+        raise TamperError("stored digests must be an object")
+    if digests.get("input_sha256") != input_sha:
+        raise TamperError("payload input digest does not match the case")
+    draft = build_draft(case)
+    if payload.get("draft") != draft:
+        raise TamperError("stored draft no longer reproduces from the case")
+    fresh = build_facts(case)
+    if payload.get("facts") != fresh:
+        raise TamperError("stored facts body no longer matches rebuilt facts")
+    if digest_of(fresh) != digests.get("facts_sha256"):
+        raise TamperError("facts digest does not match rebuilt facts")
+    if digest_of(payload.get("facts")) != digests.get("facts_sha256"):
+        raise TamperError("stored facts body does not match its digest")
+    if stored.get("schools") != fresh["counts"]["schools"]:
+        raise TamperError("record school count does not match rebuilt facts")
+    if stored.get("candidates") != fresh["counts"]["candidates"]:
+        raise TamperError("record candidate count does not match rebuilt facts")
+    output = payload.get("output")
+    try:
+        parse_output(output)
+    except ModelOutputError as exc:
+        raise TamperError("stored output is not a valid output object") from exc
+    gate = check_output(output, fresh)
+    if payload.get("gate") != gate:
+        raise TamperError("stored gate report does not match the rebuilt gate")
+    if not gate["passed"]:
+        raise TamperError("stored output no longer passes the deterministic gates")
+    model_output = payload.get("model_output")
+    original_output = payload.get("original_output", model_output)
+    if not isinstance(model_output, dict) or not isinstance(original_output, dict):
+        raise TamperError("stored original/model output must be objects")
+    try:
+        parse_output(model_output)
+        parse_output(original_output)
+    except ModelOutputError as exc:
+        raise TamperError("stored original/model output is invalid") from exc
+    if model_output != original_output:
+        raise TamperError("stored model output does not equal the original output")
+    if digest_of(model_output) != digests.get("model_output_sha256"):
+        raise TamperError("model output digest mismatch")
+    if digest_of(original_output) != digests.get("original_output_sha256"):
+        raise TamperError("original output digest mismatch")
+    plan = payload.get("plan") or {}
+    if not isinstance(plan, dict):
+        raise TamperError("stored plan must be an object")
+    stage = payload.get("stage") or ("agent" if plan.get("trace") else "base")
+    source_refs = [
+        {"name": item["name"].strip(), "version": item["version"].strip()}
+        for item in case["sources"]
+    ]
+    if stage == "agent":
+        try:
+            validate_plan(fresh, source_refs, plan, model_output)
+        except PlanError as exc:
+            raise TamperError(str(exc)) from exc
+        if digests.get("plan_sha256") != digest_of(plan):
+            raise TamperError("plan digest mismatch")
+    elif stage == "base":
+        if plan:
+            raise TamperError("base stage must not carry an agent plan")
+    else:
+        raise TamperError("unknown stored stage")
+    edit_log = payload.get("edit_log", stored.get("edits", []))
+    if edit_log != stored.get("edits"):
+        raise TamperError("edit log and record edits differ")
+    if payload.get("edited") != (output != model_output):
+        raise TamperError("edited flag does not match the stored output")
+    _validate_edit_log(model_output, output, edit_log, fresh)
+    expected_final = digest_of(
+        _final_payload(
+            case,
+            fresh,
+            output,
+            original_output,
+            model_output,
+            gate,
+            plan,
+            stage,
+            edit_log,
+        )
+    )
+    if expected_final != digests.get("final_sha256"):
+        raise TamperError("stored payload does not match its final digest")
+    rendered = render_sheet(case, fresh, output, gate, digests)
+    if rendered != stored.get("markdown"):
+        raise TamperError("stored markdown does not reproduce from the current objects")
+    if hashlib.sha256(rendered.encode("utf-8")).hexdigest() != digests.get("markdown_sha256"):
+        raise TamperError("stored markdown digest mismatch")
+    return fresh, gate
 
 
 def confirm_plan(review_id: str, store: Store | None = None) -> dict[str, Any]:
@@ -339,39 +629,10 @@ def confirm_plan(review_id: str, store: Store | None = None) -> dict[str, Any]:
     stored = store.get(review_id)
     if stored is None:
         raise ReviewNotFound(review_id)
-    payload = stored["payload"]
-    plan = payload.get("plan") or {}
-    recomputed = digest_of(
-        {
-            "input": payload["digests"]["input_sha256"],
-            "facts": payload["digests"]["facts_sha256"],
-            "output": payload["output"],
-            "gate": {
-                "passed": payload["gate"]["passed"],
-                "failed": payload["gate"]["failed"],
-            },
-            "plan": plan,
-        }
-    )
-    if recomputed != payload["digests"]["final_sha256"]:
-        raise TamperError("stored payload does not match its digest")
-    if canonical_digest(payload["case"]) != payload["digests"]["input_sha256"]:
-        raise TamperError("stored case does not match its input digest")
-    fresh = _build_facts(payload["case"])
-    if digest_of(fresh) != payload["digests"]["facts_sha256"]:
-        raise TamperError("facts no longer reproduce the stored digest")
-    if plan.get("trace"):
-        source_refs = [
-            {"name": item["name"].strip(), "version": item["version"].strip()}
-            for item in payload["case"]["sources"]
-        ]
-        replay_tools(fresh, source_refs, plan["trace"])
-    gate = check_output(payload["output"], fresh)
-    if not gate["passed"]:
-        raise TamperError("stored output no longer passes the deterministic gates")
+    _validate_stored(stored)
     if stored["status"] == "confirmed":
         return stored
-    record = dict(stored)
+    record = copy.deepcopy(stored)
     record["status"] = "confirmed"
     store.upsert(record, stored["markdown"], stored["edits"])
     confirmed = store.get(review_id)

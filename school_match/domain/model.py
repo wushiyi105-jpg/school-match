@@ -78,6 +78,13 @@ class ModelConfig:
         )
 
 
+def resolve_config() -> ModelConfig:
+    """Resolve the live config from per-field environment/SQLite settings."""
+    from school_match.domain.ai_settings import effective_config
+
+    return effective_config()
+
+
 def build_messages(facts: dict[str, Any]) -> list[dict[str, str]]:
     """Build a single-shot prompt that carries the deterministic facts."""
     system = SYSTEM_PROMPT.format(
@@ -134,14 +141,14 @@ class HttpTransport:
             {"model": self.config.model, "messages": messages, "temperature": 0},
             ensure_ascii=False,
         ).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self.config.api_key.strip():
+            headers["Authorization"] = f"Bearer {self.config.api_key}"
         request = urllib.request.Request(
             f"{self.config.base_url}/chat/completions",
             data=body,
             method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.config.api_key}",
-            },
+            headers=headers,
         )
         self.requests += 1
         try:
@@ -165,7 +172,7 @@ class HttpTransport:
 
 def probe_model(config: ModelConfig | None = None) -> dict[str, Any]:
     """Send the smallest possible chat call to prove the saved key works."""
-    config = config or ModelConfig.from_env()
+    config = config or resolve_config()
     transport = HttpTransport(config)
     raw = transport.complete([{"role": "user", "content": 'Return JSON {"ok": true} only.'}])
     return {"status": "ok", "requests": transport.requests, "reply_keys": sorted(raw)}

@@ -17,6 +17,7 @@ jobs:
     env:
       SCHOOL_MATCH_SYNTHETIC_EVIDENCE: evidence/synthetic-http-evidence.json
       SCHOOL_MATCH_AGENT_EVIDENCE: evidence/agent-http-evidence.json
+      SCHOOL_MATCH_TEST_EVIDENCE: evidence/test-evidence
       SCHOOL_MATCH_DB: build/school-match.sqlite3
     steps:
       - name: Checkout
@@ -37,6 +38,27 @@ jobs:
         run: pytest -q --junitxml=junit.xml
       - name: Agent evidence
         run: python scripts/agent_evidence.py
+      - name: Verify test evidence
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("evidence/test-evidence")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["file_count"] == 15
+          for item in manifest["files"]:
+              raw = (root / item["path"]).read_bytes()
+              assert len(raw) == item["bytes"], item["path"]
+              assert hashlib.sha256(raw).hexdigest() == item["sha256"], item["path"]
+          verification = json.loads((root / "manifest-verification.json").read_text(encoding="utf-8"))
+          assert verification["all_ok"] is True
+          assert verification["mismatches"] == []
+          tamper = json.loads((root / "tamper.json").read_text(encoding="utf-8"))
+          assert tamper["detected"] is True
+          assert tamper["mismatches"] == 1
+          print("test evidence ok", manifest["total_bytes"])
+          PY
       - name: Verify synthetic evidence
         run: |
           python - <<'PY'
@@ -107,6 +129,13 @@ jobs:
         with:
           name: agent-evidence-${{ matrix.python-version }}
           path: evidence/agent-http-evidence.json
+          if-no-files-found: warn
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python-version }}
+          path: evidence/test-evidence
           if-no-files-found: warn
       - name: Doctor
         run: python -m school_match doctor

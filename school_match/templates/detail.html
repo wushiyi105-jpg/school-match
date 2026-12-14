@@ -71,9 +71,12 @@
     {% endfor %}
     </tbody>
   </table>
+  <div class="result-line"><b>阶段</b><span>{{ stage }}{% if edited %} · 已编辑 {{ edit_log|length }} 次{% endif %}</span></div>
+  <div class="result-line"><b>原模型稿</b><span>{{ digests.original_output_sha256 or "-" }}</span></div>
   <div class="result-line"><b>输入</b><span>{{ digests.input_sha256 }}</span></div>
   <div class="result-line"><b>事实</b><span>{{ digests.facts_sha256 }}</span></div>
   <div class="result-line"><b>终稿</b><span>{{ digests.final_sha256 }}</span></div>
+  <div class="result-line"><b>成稿文件</b><span>{{ digests.markdown_sha256 or "-" }}</span></div>
   {% if digests.plan_sha256 %}<div class="result-line"><b>计划</b><span>{{ digests.plan_sha256 }}</span></div>{% endif %}
   <div class="inline">
     <form method="post" action="/reviews/{{ record.review_id }}/confirm"><button class="button primary" type="submit">确认定稿</button></form>

@@ -11,7 +11,6 @@ from rich.console import Console
 
 from school_match import __version__
 from school_match.domain.ai_settings import (
-    apply_env,
     clear_key,
     probe_saved,
     save_settings,
@@ -64,7 +63,6 @@ def run(
 ) -> None:
     """Call the runtime model, gate the output and persist the plan."""
     try:
-        apply_env()
         case = load_case(input_path)
         result = run_plan(case, store=Store())
     except (CaseValidationError, FactsError, json.JSONDecodeError, OSError) as exc:
@@ -98,7 +96,6 @@ def agent(
 ) -> None:
     """Let the runtime model read evidence through tools, then submit the plan."""
     try:
-        apply_env()
         case = load_case(input_path)
         result = run_agent_plan(case, store=Store())
     except (CaseValidationError, FactsError, json.JSONDecodeError, OSError) as exc:

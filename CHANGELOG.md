@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1 - 2026-12-15
+
+- SM-R1：确认时从原始 case 重建 draft/facts，比较完整 facts 正文、来源、标识与版本；
+  `base`/`agent` 阶段严格区分，Agent 计划按连续步号、成功/失败工具正文与摘要、唯一末步、
+  `final.output` 原模型稿绑定和派生摘要/解释完整重放；从可信对象重渲染 Markdown 并核对字节 SHA。
+- SM-R1：合法 `OUTPUT_KEYS` 编辑保留原 Agent 计划与原模型稿，记录 `before`/`after` 字段值、
+  版本、前后 SHA；确认先核原稿/计划，再逐字段重放编辑日志并过 21 项门禁。
+- SM-R2：暴露逐字段 `resolved()` / `view()` 和实时 `effective_config()`；非空 `LLM_*`
+  外部值按字段优先，空字段回退 SQLite；Web/CLI 不再调用 `apply_env()`，clear 只清保存值，
+  不删除显式外部 Key；无 Key 端点不发送旧 Bearer。
+- SM-R3：新增 `tests/test_evidence.py` 与 `tests/test_hardening.py`，CI 归档完整输入、逐轮
+  HTTP exchange、工具失败恢复、Agent 计划、双合法模型稿、合法编辑前后稿/日志、确认 JSON/Markdown、
+  live BYOK 和 15 文件原始字节 manifest；单字节篡改由 manifest 检出。
+
 ## 0.4.0 - 2026-12-12
 
 - 阶段 C：新增 `domain/tools.py` 七个只读证据工具（总览/单校/档位/问题码/顺序/偏好/来源），

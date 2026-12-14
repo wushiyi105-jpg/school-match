@@ -33,17 +33,24 @@ STEPS = [
     {"action": "final", "output": OUTPUT, "reason": "组织冲稳保组合"},
 ]
 COUNT = {"n": 0}
+EXCHANGES: list[dict[str, object]] = []
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
-        self.rfile.read(int(self.headers["Content-Length"]))
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
         step = STEPS[min(COUNT["n"], len(STEPS) - 1)]
         COUNT["n"] += 1
         body = json.dumps(
             {"choices": [{"message": {"content": json.dumps(step, ensure_ascii=False)}}]},
             ensure_ascii=False,
         ).encode()
+        EXCHANGES.append(
+            {
+                "request": json.loads(raw.decode("utf-8")),
+                "response": json.loads(body.decode("utf-8")),
+            }
+        )
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -79,14 +86,20 @@ try:
         "review_id": result["digests"]["review_id"],
         "model_run_status": result["status"],
         "http_requests": len(STEPS),
+        "http_exchanges": EXCHANGES,
         "tool_calls": plan["tool_calls"],
         "step_count": plan["step_count"],
         "tools": plan["tools"],
+        "plan": plan,
+        "output": result["output"],
+        "model_meta": result["record"]["payload"].get("model_meta", {}),
         "plan_sha256": result["digests"]["plan_sha256"],
         "final_sha256": result["digests"]["final_sha256"],
         "gate_passed": result["gate"]["passed"],
         "gate_checks": result["gate"]["checks_count"],
+        "gate": result["gate"],
         "counts": result["facts"]["counts"],
+        "markdown": result["markdown"],
         "sheet_bytes": len(result["markdown"].encode("utf-8")),
     }
     target.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
