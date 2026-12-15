@@ -60,6 +60,17 @@ def test_parse_envelope_rejects_bad_content() -> None:
         parse_envelope({"choices": [{"message": {"content": "not-json"}}]})
 
 
+def test_parse_envelope_allows_trailing_steps_when_requested() -> None:
+    payload = {"action": "tool", "tool": "school_overview", "args": {}, "reason": "x"}
+    envelope_obj = envelope({"placeholder": True})
+    envelope_obj["choices"][0]["message"]["content"] = (
+        json.dumps(payload, ensure_ascii=False)
+        + "\n\nuser"
+        + json.dumps({"action": "final", "output": {}, "reason": "y"}, ensure_ascii=False)
+    )
+    assert parse_envelope(envelope_obj, allow_trailing=True) == payload
+
+
 def test_parse_output_rejects_missing_keys() -> None:
     with pytest.raises(ModelOutputError, match="missing"):
         parse_output({"summary": "x"})
@@ -103,6 +114,8 @@ def test_transport_posts_once(model_server: str, model_state: ModelState) -> Non
     assert transport.requests == 1
     assert model_state.requests == 1
     assert model_state.last_messages[0]["role"] == "system"
+    request_body = json.loads(model_state.raw_body)
+    assert request_body["max_tokens"] == 8192
 
 
 def test_transport_http_error_is_explicit(model_server: str, model_state: ModelState) -> None:

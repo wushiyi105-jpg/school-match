@@ -38,6 +38,13 @@ app = typer.Typer(help="择校匹配：在硬条件候选中组织冲稳保组�
 console = Console()
 
 
+def _write_lf(path: Path, text: str) -> None:
+    """Write text with LF endings on every platform so byte digests stay stable."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
 @app.command()
 def intake(
     input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
@@ -51,7 +58,7 @@ def intake(
         console.print(f"[red]输入无效：{exc}[/red]")
         raise typer.Exit(2) from exc
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(draft, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_lf(out, json.dumps(draft, ensure_ascii=False, indent=2) + "\n")
     console.print(f"[green]已写出草稿：{out}[/green]")
     console.print("状态：model_pending（阶段 A 草稿壳，尚未调用模型）")
 
@@ -64,7 +71,7 @@ def run(
     """Call the runtime model, gate the output and persist the plan."""
     try:
         case = load_case(input_path)
-        result = run_plan(case, store=Store())
+        result = run_plan(case)
     except (CaseValidationError, FactsError, json.JSONDecodeError, OSError) as exc:
         console.print(f"[red]输入无效：{exc}[/red]")
         raise typer.Exit(2) from exc
@@ -78,8 +85,7 @@ def run(
         console.print(f"[red]门禁未通过：{', '.join(exc.gate['failed'])}[/red]")
         raise typer.Exit(5) from exc
     if sheet is not None:
-        sheet.parent.mkdir(parents=True, exist_ok=True)
-        sheet.write_text(result["markdown"], encoding="utf-8")
+        _write_lf(sheet, result["markdown"])
     counts = result["facts"]["counts"]
     console.print(f"[green]方案完成：{result['digests']['review_id']}[/green]")
     console.print(
@@ -97,7 +103,7 @@ def agent(
     """Let the runtime model read evidence through tools, then submit the plan."""
     try:
         case = load_case(input_path)
-        result = run_agent_plan(case, store=Store())
+        result = run_agent_plan(case)
     except (CaseValidationError, FactsError, json.JSONDecodeError, OSError) as exc:
         console.print(f"[red]输入无效：{exc}[/red]")
         raise typer.Exit(2) from exc
@@ -114,8 +120,7 @@ def agent(
         console.print(f"[red]门禁未通过：{', '.join(exc.gate['failed'])}[/red]")
         raise typer.Exit(5) from exc
     if sheet is not None:
-        sheet.parent.mkdir(parents=True, exist_ok=True)
-        sheet.write_text(result["markdown"], encoding="utf-8")
+        _write_lf(sheet, result["markdown"])
     plan = result["record"]["payload"]["plan"]
     console.print(f"[green]方案完成：{result['digests']['review_id']}[/green]")
     console.print(
@@ -181,7 +186,7 @@ def export(
         console.print(f"[red]未找到方案：{review_id}[/red]")
         raise typer.Exit(1)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(stored["markdown"], encoding="utf-8")
+    _write_lf(out, stored["markdown"])
     console.print(f"[green]已导出：{out}[/green]")
 
 

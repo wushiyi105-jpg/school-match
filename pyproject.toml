@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "school_match"
-version = "0.4.1"
+version = "0.4.3"
 description = "择校匹配：分数线与条件硬匹配，模型组织冲稳保待确认组合"
 readme = "README.md"
 requires-python = ">=3.10"

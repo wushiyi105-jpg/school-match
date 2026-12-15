@@ -34,6 +34,14 @@ runner = CliRunner()
 client = TestClient(web_app)
 
 
+def test_write_lf_keeps_lf_bytes(tmp_path: Path) -> None:
+    from school_match.iface.cli import _write_lf
+
+    path = tmp_path / "sheet.md"
+    _write_lf(path, "第一行\n第二行\n")
+    assert path.read_bytes() == "第一行\n第二行\n".encode()
+
+
 def _config(base_url: str) -> ModelConfig:
     return ModelConfig(base_url=base_url, model="synthetic", api_key="test", timeout_seconds=5)
 

@@ -341,6 +341,11 @@ def run_agent_plan(
         def default_decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
             tools = json.dumps(state["tools"], ensure_ascii=False)
             history = json.dumps(trace, ensure_ascii=False, default=str)
+            used = {
+                item.get("tool")
+                for item in trace
+                if item.get("action") == "tool" and item.get("ok")
+            }
             instruction = (
                 "你可以调用只读工具读取证据，然后一次性给出最终方案。每步只输出一个 JSON 对象：\n"
                 '调用工具时：{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"}\n'
@@ -348,9 +353,17 @@ def run_agent_plan(
                 f"可用工具：{tools}\n已执行步骤：{history}\n"
                 f"当前是第 {state['step']} 步，最多 {TOOL_STEP_LIMIT} 步。"
                 "至少先调用两个不同工具读取证据，再给终稿；终稿必须通过全部确定性门禁。"
+                "重要：本次回复只写当前这一步的一个 JSON 对象，不要模拟后续轮次，"
+                "不要输出 user/assistant 等角色前缀，也不要在同一回复里给出多个 JSON。"
             )
+            if len(used) < 2:
+                instruction += (
+                    f"当前只有 {len(used)} 个不同工具成功返回，本轮只能输出 tool 动作，"
+                    "不得输出 final。"
+                )
             return transport.complete(
-                build_messages(facts) + [{"role": "user", "content": instruction}]
+                build_messages(facts) + [{"role": "user", "content": instruction}],
+                allow_trailing=True,
             )
 
         decide_fn = default_decide

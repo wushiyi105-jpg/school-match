@@ -11,6 +11,8 @@ from typing import Any
 
 from school_match.domain.spec import FORBIDDEN_PHRASES, LIMITS, OUTPUT_KEYS, TIERS
 
+MAX_OUTPUT_TOKENS = 8192
+
 SYSTEM_PROMPT = """你是一名高考志愿填报顾问。
 程序已经算好每所院校的批次、选科、区域与分差硬条件，并给出冲稳保分档；你只负责在可报候选中
 按用户偏好组织待确认的冲稳保组合，不得改写分数、分差、分档与候选名单。
@@ -24,15 +26,21 @@ SYSTEM_PROMPT = """你是一名高考志愿填报顾问。
 3. tiers 覆盖全部可报候选（{tmin}-{tmax} 条），每条键固定为 school_id、tier、reason：
    - tier 只能取 冲/稳/保，且必须等于程序分档；
    - reason（{rmin}-{rmax} 字）必须包含该校「分差 X 分」，X 与事实一致，并写明城市或标签。
-4. combination 是志愿先后顺序，{cmin}-{cmax} 个 school_id：先冲、再稳、后保，
-   同档内按程序给出的推荐顺序排列，不得跳档插队。
-5. preferences {pmin}-{pmax} 条，键固定为 pref、note，覆盖用户全部偏好维度
-   （cities、school_type、boarding、tuition_max），note（{nmin}-{nmax} 字）说明如何被满足或让步。
-6. risks {rskmin}-{rskmax} 条，每条 {rtmin}-{rtmax} 字，必须引用具体院校或数字，
-   并逐条回应阻断问题（如保底缺口、目标校分差不足、批次剔除、偏好冲突）。
-7. checkpoints {cmin2}-{cmax2} 条，每条 {ctmin}-{ctmax} 字，写需要家长或考生确认的事项。
+4. combination 是 school_id 字符串数组（例如 ["S01","S02"]，不要写成对象），必须覆盖全部可报候选，
+   顺序与 facts.ranking 完全一致；若可报数超过 {cmax}，只取 facts.ranking 前 {cmax} 个。
+   不得删减候选、跳过档位或重排同档顺序。
+5. preferences {pmin}-{pmax} 条，键固定为 pref、note，pref 必须逐字使用
+   `cities`、`school_type`、`boarding`、`tuition_max` 之一（不要带中文说明），
+   覆盖用户全部偏好维度；note（{nmin}-{nmax} 字）说明如何被满足或让步。
+6. risks {rskmin}-{rskmax} 条，每条是字符串（不要写成对象），每条 {rtmin}-{rtmax} 字，
+   必须引用具体院校或数字，并逐条回应 facts.problems 中的问题；每条风险必须原样包含
+   对应问题的 token（逐字），不得改写成近义词。问题超过 {rskmax} 条时，可把剩余 token
+   放入 summary，但不得遗漏。
+7. checkpoints {cmin2}-{cmax2} 条，每条是字符串（不要写成对象），每条 {ctmin}-{ctmax} 字，
+   写需要家长或考生确认的事项。
 8. 禁止出现：{forbidden}。
-9. 不得把不匹配院校写进 tiers 或 combination；不得承诺录取结果。"""
+9. 不得把不匹配院校写进 tiers 或 combination；不得承诺录取结果。
+10. facts.problems 中每条的 token 必须在 summary 或 risks 中原样出现，不得遗漏或替换。"""
 
 
 class ModelConfigError(RuntimeError):
@@ -136,9 +144,16 @@ class HttpTransport:
         self.config = config
         self.requests = 0
 
-    def complete(self, messages: list[dict[str, str]]) -> dict[str, Any]:
+    def complete(
+        self, messages: list[dict[str, str]], *, allow_trailing: bool = False
+    ) -> dict[str, Any]:
         body = json.dumps(
-            {"model": self.config.model, "messages": messages, "temperature": 0},
+            {
+                "model": self.config.model,
+                "messages": messages,
+                "temperature": 0,
+                "max_tokens": MAX_OUTPUT_TOKENS,
+            },
             ensure_ascii=False,
         ).encode("utf-8")
         headers = {"Content-Type": "application/json"}
@@ -167,7 +182,7 @@ class HttpTransport:
             envelope = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ModelOutputError("model response is not JSON") from exc
-        return parse_envelope(envelope)
+        return parse_envelope(envelope, allow_trailing=allow_trailing)
 
 
 def probe_model(config: ModelConfig | None = None) -> dict[str, Any]:
@@ -178,7 +193,7 @@ def probe_model(config: ModelConfig | None = None) -> dict[str, Any]:
     return {"status": "ok", "requests": transport.requests, "reply_keys": sorted(raw)}
 
 
-def parse_envelope(envelope: Any) -> dict[str, Any]:
+def parse_envelope(envelope: Any, *, allow_trailing: bool = False) -> dict[str, Any]:
     if not isinstance(envelope, dict):
         raise ModelOutputError("envelope must be an object")
     choices = envelope.get("choices")
@@ -194,7 +209,10 @@ def parse_envelope(envelope: Any) -> dict[str, Any]:
         if text.startswith("json"):
             text = text[4:]
     try:
-        parsed = json.loads(text)
+        if allow_trailing:
+            parsed, _ = json.JSONDecoder().raw_decode(text)
+        else:
+            parsed = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ModelOutputError(f"model content is not JSON: {exc}") from exc
     if not isinstance(parsed, dict):
